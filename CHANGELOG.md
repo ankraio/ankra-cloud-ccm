@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+### Security
+
+- Chart 0.1.2: the ClusterRole no longer grants `serviceaccounts` create/get or `serviceaccounts/token` create. The
+  controller runs every controller with the pod's own ServiceAccount (the chart never sets
+  `--use-service-account-credentials`), so it never used them, and they let anyone who controls the pod mint a token
+  for any ServiceAccount in the cluster. `extraArgs` that turn `--use-service-account-credentials` on are now refused
+  at render time: the chart has no RBAC for per-controller ServiceAccounts, so that mode never worked with it.
+
+### Added
+
+- Chart 0.1.2: `values.schema.json` types every value the chart reads (unknown keys are still accepted), and
+  helm-unittest suites for the RBAC and the Deployment.
+
 ### Fixed
 
 - A Service of type LoadBalancer now lists the IPv6 address of every VM of its load balancer, not only the first
