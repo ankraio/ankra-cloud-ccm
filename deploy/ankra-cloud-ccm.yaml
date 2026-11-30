@@ -13,10 +13,12 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.1
-
+    helm.sh/chart: ankra-cloud-ccm-0.1.2
 ---
 # Source: ankra-cloud-ccm/templates/rbac.yaml
+# No serviceaccounts or serviceaccounts/token: every controller runs with this pod's own ServiceAccount, because the
+# chart never sets --use-service-account-credentials (and refuses it in extraArgs), so the controller mints no tokens.
+# Creating a token for any ServiceAccount would let it act as any of them.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -27,7 +29,7 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.1
+    helm.sh/chart: ankra-cloud-ccm-0.1.2
 rules:
   - apiGroups: [""]
     resources: [events]
@@ -48,18 +50,11 @@ rules:
     resources: [services/status]
     verbs: [patch, update]
   - apiGroups: [""]
-    resources: [serviceaccounts]
-    verbs: [create, get]
-  - apiGroups: [""]
-    resources: [serviceaccounts/token]
-    verbs: [create]
-  - apiGroups: [""]
     resources: [configmaps]
     verbs: [get, list, watch]
   - apiGroups: ["coordination.k8s.io"]
     resources: [leases]
     verbs: [create, get, list, watch, update]
-
 ---
 # Source: ankra-cloud-ccm/templates/rbac.yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -72,7 +67,7 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.1
+    helm.sh/chart: ankra-cloud-ccm-0.1.2
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -81,7 +76,6 @@ subjects:
   - kind: ServiceAccount
     name: ankra-cloud-ccm
     namespace: kube-system
-
 ---
 # Source: ankra-cloud-ccm/templates/rbac.yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -94,7 +88,7 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.1
+    helm.sh/chart: ankra-cloud-ccm-0.1.2
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -103,7 +97,6 @@ subjects:
   - kind: ServiceAccount
     name: ankra-cloud-ccm
     namespace: kube-system
-
 ---
 # Source: ankra-cloud-ccm/templates/rbac.yaml
 # Delegated authentication of the secure port reads kube-system/extension-apiserver-authentication.
@@ -118,7 +111,7 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.1
+    helm.sh/chart: ankra-cloud-ccm-0.1.2
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -127,7 +120,6 @@ subjects:
   - kind: ServiceAccount
     name: ankra-cloud-ccm
     namespace: kube-system
-
 ---
 # Source: ankra-cloud-ccm/templates/deployment.yaml
 apiVersion: apps/v1
@@ -141,7 +133,7 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.1
+    helm.sh/chart: ankra-cloud-ccm-0.1.2
 spec:
   replicas: 1
   revisionHistoryLimit: 3
