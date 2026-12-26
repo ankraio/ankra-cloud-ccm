@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Security
 
+- Update OpenTelemetry to 1.47.0 for GO-2026-6975, GO-2026-6974 and GO-2026-6505.
 - Chart 0.1.2: the ClusterRole no longer grants `serviceaccounts` create/get or `serviceaccounts/token` create. The
   controller runs every controller with the pod's own ServiceAccount (the chart never sets
   `--use-service-account-credentials`), so it never used them, and they let anyone who controls the pod mint a token
@@ -14,6 +15,8 @@ All notable changes to this project are documented here. The format follows
   at render time: the chart has no RBAC for per-controller ServiceAccounts, so that mode never worked with it.
 
 ### Added
+
+- Dedicated TCP Services can request PROXY v2 with `load-balancer.ankra.cloud/proxy-protocol: "v2"` on a supporting cloud API. Existing Services keep plain TCP.
 
 - Chart 0.1.2: `values.schema.json` types every value the chart reads (unknown keys are still accepted), and
   helm-unittest suites for the RBAC and the Deployment.

@@ -106,7 +106,8 @@ stages:
     allow_failure: true
     run: |-
       mkdir -p "${GOTMPDIR}"
-      go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
+      # Leave room for the package loader and non-heap memory under the 4 GiB limit.
+      GOMEMLIMIT=3000MiB go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
     cache:
       - key: "go-${{ hashFiles('go.sum') }}"
         paths:
