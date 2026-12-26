@@ -13,7 +13,7 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.2
+    helm.sh/chart: ankra-cloud-ccm-0.1.3
 ---
 # Source: ankra-cloud-ccm/templates/rbac.yaml
 # No serviceaccounts or serviceaccounts/token: every controller runs with this pod's own ServiceAccount, because the
@@ -29,7 +29,7 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.2
+    helm.sh/chart: ankra-cloud-ccm-0.1.3
 rules:
   - apiGroups: [""]
     resources: [events]
@@ -67,7 +67,7 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.2
+    helm.sh/chart: ankra-cloud-ccm-0.1.3
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -88,7 +88,7 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.2
+    helm.sh/chart: ankra-cloud-ccm-0.1.3
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -111,7 +111,7 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.2
+    helm.sh/chart: ankra-cloud-ccm-0.1.3
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -133,7 +133,7 @@ metadata:
     app.kubernetes.io/version: "v0.1.1"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: cloud-controller-manager
-    helm.sh/chart: ankra-cloud-ccm-0.1.2
+    helm.sh/chart: ankra-cloud-ccm-0.1.3
 spec:
   replicas: 1
   revisionHistoryLimit: 3
@@ -173,6 +173,9 @@ spec:
             - --leader-elect=true
             - --leader-elect-resource-name=ankra-cloud-ccm
             - --leader-elect-resource-namespace=kube-system
+            - --leader-elect-lease-duration=45s
+            - --leader-elect-renew-deadline=30s
+            - --leader-elect-retry-period=5s
             - --configure-cloud-routes=false
             - --allocate-node-cidrs=false
             - --secure-port=10258
