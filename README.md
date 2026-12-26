@@ -85,6 +85,7 @@ uninitialized, control-plane and not-ready taints.
 
 | Annotation | Meaning |
 | --- | --- |
+| `load-balancer.ankra.cloud/proxy-protocol: "v2"` | Opt into a dedicated TCP backend that sends PROXY v2. Requires `externalTrafficPolicy: Local` and TCP or disabled health checks. Recreate the Service to change protocol. |
 | `load-balancer.ankra.cloud/ipv4: "true"` | Adds an IPv4 frontend address (the priced IPv4 add-on). Off by default; IPv6 is always on. It is set when the load balancer is created. |
 | `load-balancer.ankra.cloud/network-id` | Puts the load balancer on this private network. The default is `loadBalancer.networkID`. It is set when the load balancer is created. |
 | `load-balancer.ankra.cloud/edge: "<edge-id>"` | Uses a combined edge's `load_balancer` role instead of a dedicated load balancer. Members are written with `update_edge` and named `k<hash>-…`; members of other Services and members added by hand are kept. |
@@ -94,6 +95,12 @@ uninitialized, control-plane and not-ready taints.
 | `load-balancer.ankra.cloud/health-check-expected-status` | Status for `http`, such as `200` or `200-399` (default). |
 | `load-balancer.ankra.cloud/health-check-interval` | Seconds between checks, 1-300 (default 2). |
 | `load-balancer.ankra.cloud/health-check-rise` / `-fall` | Checks to bring a member back or take it out, 1-10 (defaults 2 and 3). |
+
+Use PROXY v2 only after the cloud API supports `tcp_proxy_v2` and the controller has been upgraded.
+Keep the receiver closed while provisioning. Verify the backend mode and pin the dedicated balancer's
+transport addresses before trusting any forwarded client address. Never accept PROXY headers from
+arbitrary peers. Test direct connections and unlisted clients before opening access.
+An old controller can ignore a new annotation.
 
 ## Values
 

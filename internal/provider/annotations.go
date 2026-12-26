@@ -16,6 +16,9 @@ import (
 // Service annotations the load balancer reads.
 const (
 	annotationPrefix = "load-balancer.ankra.cloud/"
+	// AnnotationProxyProtocol opts a dedicated load balancer into sending a
+	// PROXY v2 header on its member connections. The backend mode is immutable.
+	AnnotationProxyProtocol = annotationPrefix + "proxy-protocol"
 	// AnnotationIPv4 "true" gives the load balancer an IPv4 frontend address: the priced IPv4 add-on, so off by
 	// default. IPv6 is always on. Chosen when the load balancer is created.
 	AnnotationIPv4 = annotationPrefix + "ipv4"
@@ -58,6 +61,7 @@ var (
 
 // serviceSettings is what a Service's annotations ask for, with the cluster defaults filled in.
 type serviceSettings struct {
+	backendMode string
 	wantsIPv4   bool
 	networkID   string
 	edgeID      string
@@ -81,6 +85,7 @@ func parseBoundedInteger(annotations map[string]string, key string, minimum int6
 func parseServiceSettings(service *v1.Service, options Options) (serviceSettings, error) {
 	annotations := service.Annotations
 	settings := serviceSettings{
+		backendMode: "tcp",
 		networkID:   options.DefaultNetworkID,
 		zone:        options.DefaultZone,
 		healthCheck: defaultHealthCheck,
@@ -137,6 +142,12 @@ func parseServiceSettings(service *v1.Service, options Options) (serviceSettings
 		if isSet {
 			*annotation.target = value
 		}
+	}
+	if version, present := annotations[AnnotationProxyProtocol]; present {
+		if version != "v2" || settings.edgeID != "" || settings.healthCheck.Type == "http" || service.Spec.ExternalTrafficPolicy != v1.ServiceExternalTrafficPolicyLocal {
+			return serviceSettings{}, fmt.Errorf("%s requires v2, a dedicated TCP load balancer, Local traffic policy and TCP or disabled checks", AnnotationProxyProtocol)
+		}
+		settings.backendMode = "tcp_proxy_v2"
 	}
 	return settings, nil
 }

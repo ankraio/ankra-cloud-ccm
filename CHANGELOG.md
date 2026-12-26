@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Dedicated TCP Services can request PROXY v2 with `load-balancer.ankra.cloud/proxy-protocol: "v2"` on a supporting cloud API. Existing Services keep plain TCP.
+
 - Chart 0.1.2: `values.schema.json` types every value the chart reads (unknown keys are still accepted), and
   helm-unittest suites for the RBAC and the Deployment.
 
