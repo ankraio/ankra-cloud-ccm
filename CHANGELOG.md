@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Chart 0.1.3: a stall of the Kubernetes API server or etcd of 10 to 30 seconds no longer restarts the controller. It
+  exits when it cannot renew its leader lease, and with the defaults of Kubernetes controllers (15s lease, 10s to renew)
+  every such stall did that. The chart now sets a 45s lease and 30s to renew it (`leaderElection`). After a crash the
+  next controller waits up to 45s for the old lease, before up to 15s.
+
 ### Security
 
 - Chart 0.1.2: the ClusterRole no longer grants `serviceaccounts` create/get or `serviceaccounts/token` create. The
