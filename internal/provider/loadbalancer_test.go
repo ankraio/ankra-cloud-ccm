@@ -619,3 +619,75 @@ func TestOptionsFromEnvironment(t *testing.T) {
 		t.Fatal("an unknown mode was accepted")
 	}
 }
+
+func TestProxyV2RequiresDedicatedLocalTransport(t *testing.T) {
+	for _, test := range []struct {
+		version, edge, check string
+		local                bool
+	}{
+		{"v1", "", "", true}, {"", "", "", true}, {"v2", "edge", "", true}, {"v2", "", "http", true}, {"v2", "", "", false},
+	} {
+		api := newFakeAPI()
+		balancers, _ := newTestLoadBalancers(api, Options{})
+		service := loadBalancerService(map[string]string{AnnotationProxyProtocol: test.version, AnnotationEdge: test.edge, AnnotationHealthCheckType: test.check}, []v1.IPFamily{v1.IPv6Protocol})
+		if test.local {
+			service.Spec.ExternalTrafficPolicy = v1.ServiceExternalTrafficPolicyLocal
+		}
+		if _, ensureError := balancers.EnsureLoadBalancer(context.Background(), testCluster, service, twoNodes()); ensureError == nil || len(api.creates) != 0 {
+			t.Errorf("accepted %+v or allocated before validation", test)
+		}
+	}
+}
+
+func TestProxyV2ProvisioningAndModeDrift(t *testing.T) {
+	api := newFakeAPI()
+	balancers, _ := newTestLoadBalancers(api, Options{DefaultNetworkID: "private"})
+	service := loadBalancerService(map[string]string{AnnotationProxyProtocol: "v2"}, []v1.IPFamily{v1.IPv6Protocol})
+	service.Spec.ExternalTrafficPolicy = v1.ServiceExternalTrafficPolicyLocal
+	ctx := context.Background()
+	if _, operationError := balancers.EnsureLoadBalancer(ctx, testCluster, service, twoNodes()); operationError != nil {
+		t.Fatal(operationError)
+	}
+	lb := onlyLoadBalancer(t, api)
+	if len(lb.Backends) != 1 || lb.Backends[0].Mode != "tcp_proxy_v2" || len(lb.Frontends) != 1 {
+		t.Fatalf("unexpected backend: %+v", lb)
+	}
+	if operationError := balancers.UpdateLoadBalancer(ctx, testCluster, service, twoNodes()); operationError != nil {
+		t.Fatal(operationError)
+	}
+	delete(service.Annotations, AnnotationProxyProtocol)
+	if _, ensureError := balancers.EnsureLoadBalancer(ctx, testCluster, service, twoNodes()); ensureError == nil {
+		t.Fatal("silently changed forwarding mode")
+	}
+	service.Spec.Ports[0].Port = 443
+	if _, reconcileError := balancers.EnsureLoadBalancer(ctx, testCluster, service, twoNodes()); reconcileError == nil || len(lb.Frontends) != 1 || lb.Frontends[0].Port != 80 {
+		t.Fatal("changing the port bypassed the mode check")
+	}
+	service.Spec.Ports[0].Port = 80
+	service.Annotations[AnnotationProxyProtocol] = "v2"
+	lb.Backends[0].Mode = "tcp"
+	before := api.memberReplaces
+	if operationError := balancers.UpdateLoadBalancer(ctx, testCluster, service, nil); operationError == nil || api.memberReplaces != before {
+		t.Fatal("accepted plain TCP or updated its members")
+	}
+	if operationError := balancers.EnsureLoadBalancerDeleted(ctx, testCluster, service); operationError != nil {
+		t.Fatal(operationError)
+	}
+}
+
+type plainResponseAPI struct{ *fakeAPI }
+
+func (api plainResponseAPI) CreateBackend(ctx context.Context, id string, input cloudapi.BackendInput) (cloudapi.Backend, error) {
+	input.Mode = "tcp"
+	return api.fakeAPI.CreateBackend(ctx, id, input)
+}
+
+func TestProxyV2RejectedBeforeAttachingUnsupportedBackend(t *testing.T) {
+	api := newFakeAPI()
+	balancers := NewLoadBalancers(plainResponseAPI{api}, Options{HighAvailability: HighAvailabilityAuto})
+	service := loadBalancerService(map[string]string{AnnotationProxyProtocol: "v2"}, []v1.IPFamily{v1.IPv6Protocol})
+	service.Spec.ExternalTrafficPolicy = v1.ServiceExternalTrafficPolicyLocal
+	if _, ensureError := balancers.EnsureLoadBalancer(context.Background(), testCluster, service, twoNodes()); ensureError == nil || api.memberReplaces != 0 || len(onlyLoadBalancer(t, api).Frontends) != 0 {
+		t.Fatal("plain TCP fallback")
+	}
+}

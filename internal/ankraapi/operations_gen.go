@@ -1367,8 +1367,9 @@ type CreateLoadBalancerBackendRequest struct {
 	HealthCheck *LoadBalancerHealthCheckInput `json:"health_check,omitempty"`
 	// HealthCheckPath: Older form of an http health check of this path.
 	HealthCheckPath *string `json:"health_check_path,omitempty"`
-	Mode            string  `json:"mode"`
-	Name            string  `json:"name"`
+	// Mode: Immutable.
+	Mode string `json:"mode"`
+	Name string `json:"name"`
 }
 
 // CreateLoadBalancerBackendResponse is an inline object.

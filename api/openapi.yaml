@@ -6360,7 +6360,7 @@ paths:
               required: [name, mode]
               properties:
                 name: { type: string, pattern: '^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$' }
-                mode: { type: string, enum: [tcp, http] }
+                mode: { type: string, enum: [tcp, http, tcp_proxy_v2], description: Immutable. tcp_proxy_v2 sends the original connection addresses in a PROXY v2 header to each member. Requires TCP passthrough and a receiver configured for this protocol. }
                 balance: { type: string, enum: [roundrobin, leastconn, source] }
                 health_check_path: { type: string, description: Older form of an http health check of this path. }
                 health_check: { $ref: '#/components/schemas/LoadBalancerHealthCheckInput' }
@@ -17299,7 +17299,7 @@ components:
         id: { type: string }
         name: { type: string }
         port: { type: integer }
-        mode: { type: string, enum: [tcp, http], description: The mode of its backend. }
+        mode: { type: string, enum: [tcp, http, tcp_proxy_v2], description: The mode of its backend. }
         backend_id: { type: string }
         tls: { type: boolean, description: Terminates TLS with its certificates. }
         certificate_ids:
@@ -17334,7 +17334,7 @@ components:
       properties:
         id: { type: string }
         name: { type: string }
-        mode: { type: string, enum: [tcp, http] }
+        mode: { type: string, enum: [tcp, http, tcp_proxy_v2] }
         balance: { type: string, enum: [roundrobin, leastconn, source] }
         health_check_path: { type: string, description: 'The http check''s path, empty for other checks. Kept for older clients; read health_check.' }
         health_check: { $ref: '#/components/schemas/LoadBalancerHealthCheck' }

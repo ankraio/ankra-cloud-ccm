@@ -375,6 +375,13 @@ func (balancers *LoadBalancers) reconcileListeners(ctx context.Context, service 
 	for _, port := range ports {
 		desiredNames[port.name] = true
 	}
+	// Check every existing port before modifying any member or listener.
+	// A renamed port must not turn a trusted sender into plain TCP.
+	for _, backend := range balancer.Backends {
+		if backend.Mode != settings.backendMode && (desiredNames[backend.Name] || backend.Mode == "tcp_proxy_v2" || settings.backendMode == "tcp_proxy_v2") {
+			return fmt.Errorf("backend %s has immutable mode %q, want %q: disconnect the listener and recreate the Service", backend.Name, backend.Mode, settings.backendMode)
+		}
+	}
 	frontendsByName := map[string]cloudapi.Frontend{}
 	for _, frontend := range balancer.Frontends {
 		if !desiredNames[frontend.Name] {
@@ -392,11 +399,16 @@ func (balancers *LoadBalancers) reconcileListeners(ctx context.Context, service 
 	isOnNetwork := balancer.NetworkID != "" || settings.networkID != ""
 	for _, port := range ports {
 		backend, hasBackend := backendsByName[port.name]
-		input := cloudapi.BackendInput{Name: port.name, Mode: "tcp", HealthCheck: settings.healthCheck}
+		input := cloudapi.BackendInput{Name: port.name, Mode: settings.backendMode, HealthCheck: settings.healthCheck}
 		if !hasBackend {
 			created, createError := balancers.api.CreateBackend(ctx, balancer.ID, input)
 			if createError != nil {
 				return fmt.Errorf("create backend %s: %w", port.name, createError)
+			}
+			// An older API must never silently turn a proxy receiver into a
+			// plain TCP endpoint. Check before attaching members or a frontend.
+			if created.Mode != input.Mode {
+				return fmt.Errorf("backend %s returned mode %q, want %q", port.name, created.Mode, input.Mode)
 			}
 			backend = created
 		} else if backend.HealthCheck != settings.healthCheck {
