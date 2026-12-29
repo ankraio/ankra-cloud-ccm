@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+## v0.1.4
+
+Chart 0.1.4 installs this controller. Upgrade the Ankra Cloud API before requesting PROXY v2.
+
 ### Changed
 
 - Chart 0.1.3: a stall of the Kubernetes API server or etcd of 10 to 30 seconds no longer restarts the controller. It
